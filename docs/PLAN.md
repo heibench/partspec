@@ -41,7 +41,7 @@ Three repos, mirroring `scadman-survey` → `scadman` → `scadman-dogfood`:
 | `partspec` | to create | the tool. Apache-2.0 (D9 precedent; also what cad-khana is, which matters for absorbed code). |
 | `partspec-dogfood` | to create | **not a git repo** — a scratch workspace, per `scadman-dogfood`. |
 
-Scaffold `partspec` from the `dev-toolbox` `python-uv` template: `uv`, `justfile`
+Scaffold `partspec` from my `python-uv` project template: `uv`, `justfile`
 (`setup`/`fmt`/`fmt-check`/`lint`/`typecheck`/`check`/`test`), `AGENTS.md` with a
 **Constraints** section, pre-commit with gitleaks, and CI behind the unified `ok` gate.
 Python ≥3.12, ruff, pyright.
