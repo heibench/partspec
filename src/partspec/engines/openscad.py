@@ -107,9 +107,9 @@ NO_DISPLAY_HINT = (
 )
 
 # The remedy for the likeliest first-run failure there is, so it has to resolve
-# from a stranger's machine. It named `workstation-configs` until #276 — the
-# maintainer's provisioning repo, which appears in no README, carries no URL,
-# and grep finds nowhere else in this tree. install.py states the standard it
+# from a stranger's machine. Until #276 it named the maintainer's private
+# provisioning repo, which appears in no README, carries no URL, and grep finds
+# nowhere else in this tree. install.py states the standard it
 # was failing: naming a problem and handing over an answer that does nothing is
 # a quieter version of naming a problem and withholding the answer.
 #

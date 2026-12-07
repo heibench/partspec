@@ -77,7 +77,7 @@ Design the protocol as the seam so splitting later stays cheap.
 
 ## 2. On CLI-then-MCP — agreed, with the caveat that decides the design
 
-You're right, it matches `dev-toolbox` core belief #3, and cad-khana's author reached the
+You're right, it matches my tooling philosophy's core belief #3, and cad-khana's author reached the
 same conclusion independently (`CLAUDE.md` carries `# mcp.py # future: MCP server over the
 same primitives`, with library modules deliberately free of CLI/MCP deps).
 

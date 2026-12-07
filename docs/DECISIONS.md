@@ -91,7 +91,7 @@ Design the protocol as the seam so a later split stays cheap.
 
 ## D5 — CLI first, MCP later
 
-`dev-toolbox/docs/tooling-philosophy.md` core belief #3: *"Agents use the same commands as
+My tooling philosophy's core belief #3: *"Agents use the same commands as
 humans"*, with *"Agent-specific commands"* named as an anti-pattern. cad-khana's author
 reached the same conclusion independently (`# mcp.py # future: MCP server over the same
 primitives`, library modules free of CLI/MCP deps).

@@ -2317,9 +2317,10 @@ def test_every_hint_on_the_engine_faults_names_only_remedies_the_readme_carries(
     """#276: the likeliest first-run failure named a repo a stranger cannot reach.
 
     Both call sites answered `openscad not found on PATH` with "install the
-    stable package, or the nightly AppImage via workstation-configs" -- the
-    maintainer's provisioning repo, which appears in no README, carries no URL
-    and no package name, and which grep finds nowhere else in this tree.
+    stable package, or the nightly AppImage via <private repo>" -- the
+    maintainer's private provisioning repo, which appears in no README, carries
+    no URL and no package name, and which grep finds nowhere else in this tree.
+    Its name is redacted here and in the example below.
 
     What is enforced, exactly: the **named** remedies -- backticked commands
     and URLs -- must each appear in the README; at least one must be a runnable
@@ -2327,7 +2328,7 @@ def test_every_hint_on_the_engine_faults_names_only_remedies_the_readme_carries(
     name the escape hatch. Prose is NOT checked and cannot be, so this test
     cannot make a hint useful. Its limit, quoting a string that was run:
 
-        install it via workstation-configs, or `sudo apt install openscad`
+        install it via <private repo>, or `sudo apt install openscad`
         — or set PARTSPEC_OPENSCAD to an existing binary        <- PASSES
 
     because the named remedy is real and documented and the junk rides
