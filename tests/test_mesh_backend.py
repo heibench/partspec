@@ -626,7 +626,11 @@ def test_a_rejected_manifold_is_never_read(open_cube):
 
     from partspec.backends.mesh import _manifold
 
-    assert isinstance(_manifold(open_cube), Unsupported), "so the wrapper must refuse"
+    refusal = _manifold(open_cube)
+    assert isinstance(refusal, Unsupported), "so the wrapper must refuse"
+    assert refusal.reason == "manifold3d rejected this mesh: NotManifold", (
+        "and say so the same way under either manifold3d"
+    )
 
 
 @needs_mesh

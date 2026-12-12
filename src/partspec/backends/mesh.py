@@ -819,11 +819,12 @@ def _manifold(mesh: Any) -> Any | Unsupported:
     """Wrap a trimesh into a manifold3d Manifold, or refuse if it will not take.
 
     The guard is not defensive padding. Handed a cube missing one face,
-    manifold3d returns an object reporting `Error.NotManifold`, `is_empty()` and
-    zero triangles — and `.decompose()` on that empty object still returns a
+    manifold3d 3.5 returns an object reporting `Error.NotManifold`, `is_empty()`
+    and zero triangles — and `.decompose()` on that empty object still returns a
     one-element list, `.genus()` still returns 1. Reading those without checking
     `status()` is how this backend came to report a through-hole in an open
-    shell: the dependency raised its hand and nothing looked.
+    shell: the dependency raised its hand and nothing looked. 4.0 raises
+    `ManifoldError` from the constructor instead (#472).
 
     Note also that manifold3d rebuilds the mesh it is given (see `solid_count`),
     so anything measured through here describes its reconstruction rather than
@@ -836,7 +837,9 @@ def _manifold(mesh: Any) -> Any | Unsupported:
     from manifold3d import Error, Manifold, Mesh
 
     # manifold3d 4.0 raises where 3.5 returned the rejected object, and 3.5 has
-    # no ManifoldError to name (#472). `except ()` catches nothing.
+    # no ManifoldError to name (#472). `except ()` catches nothing. The reason
+    # uses the Error's `.name`: its str() is "Error.NotManifold" on 3.5 and
+    # "Not manifold" on 4.0, so the report would differ by library version.
     rejected = getattr(manifold3d, "ManifoldError", ())
     try:
         manifold = Manifold(
@@ -846,7 +849,7 @@ def _manifold(mesh: Any) -> Any | Unsupported:
             )
         )
     except rejected as exc:
-        return Unsupported(f"manifold3d rejected this mesh: {exc}")
+        return Unsupported(f"manifold3d rejected this mesh: {exc.code.name}")
     if manifold.status() != Error.NoError:
-        return Unsupported(f"manifold3d rejected this mesh: {manifold.status()}")
+        return Unsupported(f"manifold3d rejected this mesh: {manifold.status().name}")
     return manifold

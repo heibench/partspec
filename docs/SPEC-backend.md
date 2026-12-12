@@ -515,10 +515,11 @@ every face of a triangle mesh is a disc, so `V − E + F` is simply correct. Cou
 vertices would break it but cannot occur, because closedness means every edge is used exactly
 twice, which is impossible on an unwelded mesh. The precondition guarantees its own input.
 
-A library that *rejects* input must also be believed. `manifold3d` returns an object
+A library that *rejects* input must also be believed. `manifold3d` 3.5 returns an object
 reporting `Error.NotManifold`, `is_empty()` and zero triangles — on which `.decompose()`
-still returns a one-element list and `.genus()` still returns 1. Any wrapper MUST check
-`status()` before reading anything off it.
+still returns a one-element list and `.genus()` still returns 1. 4.0 raises `ManifoldError`
+from the constructor instead, carrying the same code. Any wrapper MUST treat either as a
+refusal: catch the error, and check `status()` before reading anything off what it got.
 
 ### 5.2 The one real bound: float32 quantization
 
