@@ -831,15 +831,22 @@ def _manifold(mesh: Any) -> Any | Unsupported:
     compare two shapes; not tolerable for absolute measurements, which is why
     none now route through it.
     """
+    import manifold3d
     import numpy as np
     from manifold3d import Error, Manifold, Mesh
 
-    manifold = Manifold(
-        Mesh(
-            vert_properties=np.asarray(mesh.vertices, dtype=np.float32),
-            tri_verts=np.asarray(mesh.faces, dtype=np.uint32),
+    # manifold3d 4.0 raises where 3.5 returned the rejected object, and 3.5 has
+    # no ManifoldError to name (#472). `except ()` catches nothing.
+    rejected = getattr(manifold3d, "ManifoldError", ())
+    try:
+        manifold = Manifold(
+            Mesh(
+                vert_properties=np.asarray(mesh.vertices, dtype=np.float32),
+                tri_verts=np.asarray(mesh.faces, dtype=np.uint32),
+            )
         )
-    )
+    except rejected as exc:
+        return Unsupported(f"manifold3d rejected this mesh: {exc}")
     if manifold.status() != Error.NoError:
         return Unsupported(f"manifold3d rejected this mesh: {manifold.status()}")
     return manifold

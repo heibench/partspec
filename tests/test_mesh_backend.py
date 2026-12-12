@@ -595,27 +595,34 @@ def test_area_and_bbox_survive_an_open_mesh(backend: MeshBackend, open_cube):
 
 @needs_mesh
 def test_a_rejected_manifold_is_never_read(open_cube):
-    """Pins the dependency behaviour that caused the bug.
+    """Pins the dependency behaviour that caused the bug, in both its forms.
 
-    Handed an open mesh, manifold3d returns an object reporting
+    Handed an open mesh, manifold3d 3.5 returns an object reporting
     `Error.NotManifold` with zero triangles — and `.decompose()` on that empty
     object still returns a one-element list while `.genus()` still returns 1.
     Reading those without checking `status()` is exactly how this backend came
-    to report a through-hole in an open shell.
+    to report a through-hole in an open shell. manifold3d 4.0 raises
+    `ManifoldError` instead, which crashed the wrapper until #472. The locked
+    version exercises one form and `just test-mesh-only`, which installs the
+    newest release, the other.
     """
+    import manifold3d
     import numpy as np
     from manifold3d import Error, Manifold, Mesh
 
-    raw = Manifold(
-        Mesh(
-            vert_properties=np.asarray(open_cube.vertices, dtype=np.float32),
-            tri_verts=np.asarray(open_cube.faces, dtype=np.uint32),
-        )
+    mesh = Mesh(
+        vert_properties=np.asarray(open_cube.vertices, dtype=np.float32),
+        tri_verts=np.asarray(open_cube.faces, dtype=np.uint32),
     )
-    assert raw.status() != Error.NoError, "premise: manifold3d knows"
-    assert raw.is_empty() and raw.num_tri() == 0
-    assert len(raw.decompose()) == 1, "premise: the empty object still answers"
-    assert raw.genus() == 1, "premise: and answers wrongly"
+    if hasattr(manifold3d, "ManifoldError"):
+        with pytest.raises(getattr(manifold3d, "ManifoldError")):  # noqa: B009 — absent before 4.0
+            Manifold(mesh)
+    else:
+        raw = Manifold(mesh)
+        assert raw.status() != Error.NoError, "premise: manifold3d knows"
+        assert raw.is_empty() and raw.num_tri() == 0
+        assert len(raw.decompose()) == 1, "premise: the empty object still answers"
+        assert raw.genus() == 1, "premise: and answers wrongly"
 
     from partspec.backends.mesh import _manifold
 
