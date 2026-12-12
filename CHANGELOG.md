@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fresh `pip install partspec[mesh]` raised `ManifoldError` out of both on an
   open shell instead of refusing. Both versions now get the refusal, and its
   reason reads `manifold3d rejected this mesh: NotManifold` on either; it read
-  `Error.NotManifold` before, and 4.0 would have made it `Not manifold`.
+  `Error.NotManifold` before.
 
 ## [0.9.0] - 2026-11-15
 
