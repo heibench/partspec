@@ -203,7 +203,8 @@ Run the suite under both before touching `engines/openscad.py`.
   manifold3d retriangulated 55 of 10,688 triangles on a *clean* part and moved its volume by
   0.078%; measurements taken from it describe its reconstruction, not the exported artifact,
   which D15 forbids. And when such a library reports an error status, believe it —
-  manifold3d's rejected objects still answer `.decompose()` and `.genus()`.
+  manifold3d 3.5's rejected objects still answer `.decompose()` and `.genus()`, and 4.0
+  raises `ManifoldError` instead (#472).
 - **Do not make the mesh tier depend on scipy.** It reaches a dev machine only through
   build123d/cadquery, so such a dependency passes locally *and* in CI while breaking every
   `pip install partspec[mesh]` user. `just test-mesh-only` is the guard, and CI runs it as

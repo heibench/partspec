@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`min_distance` and `intersect_volume` refuse an open mesh again under
+  manifold3d 4.0** (#472). manifold3d 4.0.0 (2026-12-09) raises `ManifoldError`
+  on a mesh it rejects, where 3.5 returned an object reporting the error, so a
+  fresh `pip install partspec[mesh]` raised `ManifoldError` out of both on an
+  open shell instead of refusing. Both versions now get the refusal, and its
+  reason reads `manifold3d rejected this mesh: NotManifold` on either; it read
+  `Error.NotManifold` before.
+
 ## [0.9.0] - 2026-11-15
 
 ### Added
