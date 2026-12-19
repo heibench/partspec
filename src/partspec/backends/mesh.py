@@ -405,7 +405,20 @@ class MeshBackend:
             return ma
         if isinstance(mb, Unsupported):
             return mb
-        return Measurement(float(ma.min_gap(mb, 1e6)), "mm", exact=True)
+        import manifold3d
+
+        # min_gap saturates at the search length (#474). A saturated gap
+        # is only a lower bound, which cannot be reported as exact.
+        bound = 1e6
+        try:
+            if ma.is_empty() or mb.is_empty():
+                return Unsupported("distance to an empty mesh is undefined")
+            gap = float(ma.min_gap(mb, bound))
+        except getattr(manifold3d, "ManifoldError", ()) as exc:
+            return Unsupported(f"manifold3d could not measure the gap: {exc}")
+        if not 0 <= gap < bound:
+            return Unsupported("manifold3d returned no distance within the search range")
+        return Measurement(gap, "mm", exact=True)
 
     def intersect_volume(self, a: Any, b: Any) -> Measurement | Unsupported:
         ma, mb = _manifold(a), _manifold(b)
@@ -413,7 +426,23 @@ class MeshBackend:
             return ma
         if isinstance(mb, Unsupported):
             return mb
-        return Measurement(float((ma ^ mb).volume()), "mm3", exact=True)
+        import manifold3d
+
+        # An inverted solid can pass status() and conceal a keep_out
+        # violation with a negative signed volume (#474).
+        try:
+            if ma.volume() < 0 or mb.volume() < 0:
+                return Unsupported("intersection requires meshes with non-negative volume")
+            intersection = ma ^ mb
+            status = intersection.status()
+            if status != manifold3d.Error.NoError:
+                return Unsupported(f"manifold3d rejected the intersection: {status.name}")
+            volume = float(intersection.volume())
+        except getattr(manifold3d, "ManifoldError", ()) as exc:
+            return Unsupported(f"manifold3d could not measure the intersection: {exc}")
+        if volume < 0:
+            return Unsupported("manifold3d returned a negative intersection volume")
+        return Measurement(volume, "mm3", exact=True)
 
     def bores(self, a: Any) -> Unsupported:
         """Defense-in-depth, like `topology_counts`: the capability is not
