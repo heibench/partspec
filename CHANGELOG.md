@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The source closure now skips unreadable `__module__` attributes (#470).
+  A model importing trimesh without its optional networkx dependency could
+  build successfully but make `partspec check` exit 4 during attribution.
+
 ## [0.9.1] - 2026-12-13
 
 ### Fixed

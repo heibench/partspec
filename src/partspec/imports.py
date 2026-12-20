@@ -309,7 +309,12 @@ def reached_from(roots: frozenset[str]) -> frozenset[str]:
             if isinstance(value, ModuleType):
                 queue.append(value)
                 continue
-            owner = getattr(value, "__module__", None)
+            # Optional dependency proxies (e.g. trimesh) can re-raise the
+            # import failure on attribute access. The owner is then unknown.
+            try:
+                owner = getattr(value, "__module__", None)
+            except Exception:  # noqa: BLE001 - arbitrary proxy code can run here
+                continue
             if isinstance(owner, str) and owner in sys.modules:
                 queue.append(sys.modules[owner])
 
