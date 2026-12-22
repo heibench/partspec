@@ -23,10 +23,12 @@ Per-item disposition (#51's acceptance — decided, not defaulted):
 | `issues-snapshot-*`, `issues-final-*` | **ignored** — tracker snapshots, regenerable with `gh issue list` |
 | `upstream/` | **ignored** — vendored reference clones (`build123d-mcp`, `cadgenbench`), each carrying its own `.git`; vendoring them into history would nest repositories |
 
-Transcripts and paths inside these files are verbatim as captured — including
-local absolute paths — because their value is provenance; they are frozen, not
-maintained, and statements inside them describe the repo as of their date.
+Transcripts and paths inside these files are verbatim as captured, because their
+value is provenance; they are frozen, not maintained, and statements inside them
+describe the repo as of their date. The one exception is a home-directory path:
+since 2026-12-22 a checkout path reads as `$REPO` or repo-relative, since a
+public repository has no use for one machine's layout.
 
-The dogfood workspace (`~/repos/partspec-dogfood`, still not a git repository) is
+The dogfood workspace (separate from this repository) is
 deliberately **not** this issue's box: #24 owns promoting its `results.md` into
 `docs/FAILURE-MODES.md` and resolving that workspace's status.
