@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Mesh distance queries refuse empty operands and gaps at the search bound.
+  Intersection queries refuse inside-out operands with negative volume. Both
+  return `Unsupported` when manifold3d raises a query error (#474).
+
 ## [0.9.1] - 2026-12-13
 
 ### Fixed
