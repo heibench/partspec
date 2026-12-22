@@ -50,6 +50,12 @@ updates:
     # forgetting the second file fails, it does not drift.
     ignore:
       - dependency-name: "ruff"
+      # The extras cap build123d at <0.14, and the uv updater widens that cap
+      # when it bumps. #486 grouped 0.15 with trimesh and mcp and broke 174
+      # tests on OCP type errors, holding the other two back. Drop this when
+      # #487 lands the migration.
+      - dependency-name: "build123d"
+        versions: [">=0.14"]
 
   # The hook pins rot exactly like the action pins did (#171) — `gitleaks` and
   # `pre-commit-hooks` are third-party revs nothing was watching either.
