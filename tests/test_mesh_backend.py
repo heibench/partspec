@@ -755,6 +755,56 @@ def test_intersect_volume_is_exact_on_polyhedra(backend: MeshBackend):
 
 
 @needs_mesh
+def test_distance_refuses_empty_operands_and_the_search_bound(backend: MeshBackend):
+    box = trimesh.creation.box()
+    empty = trimesh.Trimesh()
+    refused(backend.min_distance(box, empty))
+    refused(backend.min_distance(empty, box))
+    far = box.copy().apply_translation((2e6, 0, 0))
+    refused(backend.min_distance(box, far))
+    assert measured(backend.min_distance(box, box)).value == 0.0
+
+
+@needs_mesh
+def test_intersection_refuses_inverted_operands_even_when_disjoint(backend: MeshBackend):
+    box = trimesh.creation.box()
+    other = box.copy().apply_translation((5, 0, 0))
+    assert measured(backend.intersect_volume(box, other)).value == 0.0
+    other.invert()
+    refused(backend.intersect_volume(box, other))
+    refused(backend.intersect_volume(other, box))
+
+
+@needs_mesh
+def test_relational_queries_refuse_manifold_errors(backend: MeshBackend, monkeypatch):
+    import manifold3d
+
+    from partspec.backends import mesh
+
+    # 3.5 has no exception class. Simulate the same failure there too.
+    error = getattr(manifold3d, "ManifoldError", RuntimeError)
+    monkeypatch.setattr(manifold3d, "ManifoldError", error, raising=False)
+
+    class FailedQuery:
+        def is_empty(self):
+            return False
+
+        def volume(self):
+            return 1.0
+
+        def min_gap(self, other, bound):
+            raise error("gap failed")
+
+        def __xor__(self, other):
+            raise error("intersection failed")
+
+    monkeypatch.setattr(mesh, "_manifold", lambda _: FailedQuery())
+    box = trimesh.creation.box()
+    refused(backend.min_distance(box, box))
+    refused(backend.intersect_volume(box, box))
+
+
+@needs_mesh
 def test_the_mesh_tier_does_not_declare_a_capability_it_cannot_honour():
     """`raycast` was in `CAPABILITIES` while `trimesh`'s default ray path
     indexes through `rtree`, which the `mesh` extra does not carry — so the
