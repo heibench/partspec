@@ -175,7 +175,7 @@ does not claim the CAD-wide or package-manager territory that `cadman` would col
 against `scadman` and PartCAD.
 
 Follow the `scadman` triad convention: `partspec` (product) · this survey (throwaway) ·
-`partspec-dogfood` (scratch workspace, not a git repo).
+a dogfood scratch workspace kept outside this repo.
 
 ---
 

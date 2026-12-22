@@ -1,5 +1,7 @@
 # Adversarial review findings — 15 agents, 10 confirmed, 0 dismissed
 
+`$REPO` in the repro commands is the root of a partspec checkout.
+
 ## W1 [blocks-release] (thesis) `requires()` coerces a non-predicate expression with `bool()`, so a violated claim reports `pass` and exits 0
 
 **File:** `src/partspec/expr.py:127`
@@ -9,7 +11,7 @@
 **Repro.**
 ```sh
 rm -rf /tmp/ps-repro && mkdir -p /tmp/ps-repro
-cp /home/cam/repos/partspec/examples/spacer/spacer.scad /tmp/ps-repro/
+cp $REPO/examples/spacer/spacer.scad /tmp/ps-repro/
 cat > /tmp/ps-repro/vac.py <<'EOF'
 from partspec import Part, openscad
 
@@ -25,8 +27,8 @@ def correct() -> Part:
     p.requires("bore_d + 2 * wall <= plate_y")
     return p
 EOF
-cd /tmp/ps-repro && /home/cam/repos/partspec/.venv/bin/partspec check vac.py:broken; echo "broken exit=$?"
-cd /tmp/ps-repro && /home/cam/repos/partspec/.venv/bin/partspec check vac.py:correct; echo "correct exit=$?"
+cd /tmp/ps-repro && $REPO/.venv/bin/partspec check vac.py:broken; echo "broken exit=$?"
+cd /tmp/ps-repro && $REPO/.venv/bin/partspec check vac.py:correct; echo "correct exit=$?"
 ```
 
 **Actual output.**
@@ -69,7 +71,7 @@ Severity stays blocks-release: SPEC-report.md §1.1's first named failure mode, 
 **Repro.**
 ```sh
 rm -rf /tmp/ps-repro && mkdir -p /tmp/ps-repro
-cp /home/cam/repos/partspec/examples/spacer/spacer.scad /tmp/ps-repro/
+cp $REPO/examples/spacer/spacer.scad /tmp/ps-repro/
 cat > /tmp/ps-repro/ghost.py <<'EOF'
 from partspec import Part, openscad
 
@@ -82,8 +84,8 @@ def spacer() -> Part:
     p.envelope(max=(40.0, 30.0, 6.0)); p.watertight(); p.solid_count(1); p.genus(1)
     return p
 EOF
-cd /tmp/ps-repro && /home/cam/repos/partspec/.venv/bin/partspec check ghost.py:spacer; echo "exit=$?"
-cd /tmp/ps-repro && /home/cam/repos/partspec/.venv/bin/partspec measure ghost.py:spacer 2>/dev/null | grep -A3 '"volume"'
+cd /tmp/ps-repro && $REPO/.venv/bin/partspec check ghost.py:spacer; echo "exit=$?"
+cd /tmp/ps-repro && $REPO/.venv/bin/partspec measure ghost.py:spacer 2>/dev/null | grep -A3 '"volume"'
 # and confirm OpenSCAD itself is silent about the unknown -D:
 cd /tmp/ps-repro && /usr/bin/openscad --export-format binstl -o /dev/null -D bore_dia=20.0 -D nonsense_zzz=1 spacer.scad; echo "openscad exit=$?"
 ```
@@ -115,7 +117,7 @@ openscad -D bore_dia=20.0 -D nonsense_zzz=1 spacer.scad -> no WARNING/ERROR, ope
 
 **Verifier.** I ran the repro verbatim and it reproduces exactly as described.
 
-1. `cd /tmp/ps-repro && /home/cam/repos/partspec/.venv/bin/partspec check ghost.py:spacer` → `ok bore_dia_20_0`, `ok param:bore_dia`, `ok builds`, `ok envelope`, `ok watertight`, `ok solid_count`, `ok genus`; `PASS: 7 pass`; exit=0. report.json has `"verdict": "pass"` and `params: {plate_x:40.0, plate_y:30.0, plate_z:6.0, bore_dia:20.0, wall:2.0}`.
+1. `cd /tmp/ps-repro && $REPO/.venv/bin/partspec check ghost.py:spacer` → `ok bore_dia_20_0`, `ok param:bore_dia`, `ok builds`, `ok envelope`, `ok watertight`, `ok solid_count`, `ok genus`; `PASS: 7 pass`; exit=0. report.json has `"verdict": "pass"` and `params: {plate_x:40.0, plate_y:30.0, plate_z:6.0, bore_dia:20.0, wall:2.0}`.
 2. `partspec measure ghost.py:spacer` → volume 6898.891440076026 mm3.
 3. Control I added (not in the original repro), which nails causality: the same contract with the correct name (`sed 's/bore_dia/bore_d/g' ghost.py > real.py`) measures 5318.071055574132 mm3. So 6898.89 is the .scad's own default d=8 bore — the contract's 20.0 never reached the geometry, while the report records it as the build's parameter.
 4. Both engines are silent about the unbound -D: /usr/bin/openscad (2021.01) and ~/Applications/openscad/OpenSCAD-nightly.AppImage (2026.08.01) both exit 0 with `-D nonsense_zzz=1` and emit no WARNING/ERROR. partspec is therefore the only layer that can catch it.
@@ -156,8 +158,8 @@ def blk() -> Part:
     p.volume(max=1200.0)
     return p
 EOF
-PARTSPEC_OPENSCAD=/usr/bin/openscad /home/cam/repos/partspec/.venv/bin/partspec check /tmp/psA/spec.py:blk; echo "EXIT=$?"
-PARTSPEC_OPENSCAD=/usr/bin/openscad /home/cam/repos/partspec/.venv/bin/partspec measure /tmp/psA/spec.py:blk | grep -A4 '"volume"'
+PARTSPEC_OPENSCAD=/usr/bin/openscad $REPO/.venv/bin/partspec check /tmp/psA/spec.py:blk; echo "EXIT=$?"
+PARTSPEC_OPENSCAD=/usr/bin/openscad $REPO/.venv/bin/partspec measure /tmp/psA/spec.py:blk | grep -A4 '"volume"'
 # and the plausible-positive variant (true material volume 7000, one polyhedron, cavity shell wound the wrong way):
 rm -rf /tmp/psA2 && mkdir -p /tmp/psA2 && cat > /tmp/psA2/mixed.scad <<'EOF'
 outer = [[0,0,0],[20,0,0],[20,20,0],[0,20,0],[0,0,20],[20,0,20],[20,20,20],[0,20,20]];
@@ -174,7 +176,7 @@ def enc() -> Part:
     p.volume(min=6500.0, max=7500.0)
     return p
 EOF
-PARTSPEC_OPENSCAD=/usr/bin/openscad /home/cam/repos/partspec/.venv/bin/partspec measure /tmp/psA2/spec.py:enc | grep -A4 '"volume"'
+PARTSPEC_OPENSCAD=/usr/bin/openscad $REPO/.venv/bin/partspec measure /tmp/psA2/spec.py:enc | grep -A4 '"volume"'
 ```
 
 **Actual output.**
@@ -274,8 +276,8 @@ def enc() -> Part:
     p.genus(0)
     return p
 EOF
-PARTSPEC_OPENSCAD=/usr/bin/openscad /home/cam/repos/partspec/.venv/bin/partspec check /tmp/psB/spec.py:enc; echo "EXIT=$?"
-/home/cam/repos/partspec/.venv/bin/python -c "
+PARTSPEC_OPENSCAD=/usr/bin/openscad $REPO/.venv/bin/partspec check /tmp/psB/spec.py:enc; echo "EXIT=$?"
+$REPO/.venv/bin/python -c "
 from build123d import Box
 from partspec.backends.occt import OcctBackend
 b=OcctBackend(); s=Box(20,20,20)-Box(10,10,10)
@@ -304,7 +306,7 @@ report.json for the solid_count check:
 
 **Verifier.** Ran the finding's repro verbatim and got byte-identical output: `FAIL solid_count` with `{"value": 2, "unit": "count", "exactness": "exact"}` against `equals: 1`, and `genus` refused with "this part has 2 solids", while the OCCT tier on the same design returns solid_count 1 / genus 0.
 
-Verified the mechanism independently at /home/cam/repos/partspec/src/partspec/backends/mesh.py: the exported STL is watertight=True, winding_consistent=True, volume=7000.0, with (0 boundary, 0 non-manifold) edges, so `_bodies_undetermined` passes and `_face_components` partitions the 24 triangles into the outer shell and the cavity shell — `_body_count` returns 2 for a part that is one solid. The number is therefore emitted `exact`, i.e. conclusive under SPEC-report.md, and it is factually wrong.
+Verified the mechanism independently at src/partspec/backends/mesh.py: the exported STL is watertight=True, winding_consistent=True, volume=7000.0, with (0 boundary, 0 non-manifold) edges, so `_bodies_undetermined` passes and `_face_components` partitions the 24 triangles into the outer shell and the cavity shell — `_body_count` returns 2 for a part that is one solid. The number is therefore emitted `exact`, i.e. conclusive under SPEC-report.md, and it is factually wrong.
 
 The cross-tier divergence is structural, not incidental: occt.py:138 returns `len(a.solids())` (bodies) whereas mesh.py:226 returns surface components (shells); occt.py:163 computes `genus = shells - (v-e+2f-w)/2` and so already carries the shell term (2 - 4/2 = 0), while mesh.py:259 uses the single-shell `(2 - chi)/2` which would give -1 here. The reporter's claim that genus is well defined (0) for this closed one-body part is confirmed by the tool's own OCCT formula.
 
@@ -346,8 +348,8 @@ def spacer() -> Part:
     p.watertight(); p.solid_count(1); p.genus(1)
     return p
 EOF
-/home/cam/repos/partspec/.venv/bin/partspec check spec.py:spacer; echo "EXIT=$?"
-/home/cam/repos/partspec/.venv/bin/python -c "
+$REPO/.venv/bin/partspec check spec.py:spacer; echo "EXIT=$?"
+$REPO/.venv/bin/python -c "
 import json;d=json.load(open('outputs/spec-spacer/report.json'))
 print('verdict:',d['verdict'],'| params recorded:',d['params'])"
 # what OpenSCAD said, and partspec dropped:
@@ -355,7 +357,7 @@ cp spacer.scad probe.scad
 printf 'spacer(plate_x = 40.0, plate_y = 30.0, plate_z = 6.0, bore_diameter = 20.0);\n' >> probe.scad
 /usr/bin/openscad --export-format binstl -o /dev/null probe.scad 2>&1 | grep -i warning
 # the real bore, measured:
-/home/cam/repos/partspec/.venv/bin/partspec measure spec.py:spacer | grep -A2 '"volume"'
+$REPO/.venv/bin/partspec measure spec.py:spacer | grep -A2 '"volume"'
 ```
 
 **Actual output.**
@@ -414,8 +416,8 @@ def twobody() -> Part:
     p.watertight()
     return p
 PY
-/home/cam/repos/partspec/.venv/bin/partspec check spec_cq.py:twobody; echo "EXIT=$?"
-/home/cam/repos/partspec/.venv/bin/python -c "
+$REPO/.venv/bin/partspec check spec_cq.py:twobody; echo "EXIT=$?"
+$REPO/.venv/bin/python -c "
 import sys; sys.path.insert(0,'/tmp/psr')
 import cadquery as cq
 from two_bodies import make_part
@@ -446,7 +448,7 @@ report.json records solid_count {"value": 1, "unit": "count", "exactness": "exac
 
 **Verifier.** I ran the repro verbatim and it behaves exactly as filed.
 
-`cd /tmp/psr && /home/cam/repos/partspec/.venv/bin/partspec check spec_cq.py:twobody` →
+`cd /tmp/psr && $REPO/.venv/bin/partspec check spec_cq.py:twobody` →
 ```
   ok   builds
   ok   solid_count
@@ -485,7 +487,7 @@ Severity stands at blocks-release: silent, green, `exact`-labelled, on ordinary 
 **Repro.**
 ```sh
 S=/tmp/ps-f1; rm -rf $S; mkdir -p $S
-cp /home/cam/repos/partspec/examples/spacer/spacer.scad $S/
+cp $REPO/examples/spacer/spacer.scad $S/
 cat > $S/spec.py <<'EOF'
 from partspec import Part, openscad
 
@@ -497,7 +499,7 @@ def spacer() -> Part:
     return p
 EOF
 export PARTSPEC_OPENSCAD=/usr/bin/openscad
-cd /home/cam/repos/partspec
+cd "$REPO"
 .venv/bin/partspec check $S/spec.py:spacer --out $S/out --quiet; echo "run1 exit=$?"
 .venv/bin/python -c "import json;print('verdict =',json.load(open('$S/out/report.json'))['verdict'])"
 # author mistypes a keyword argument (the scenario in tests/test_cli.py:146)
@@ -532,10 +534,10 @@ Note the import-time variant also exits 64, which SPEC-report.md §6.2 reserves 
 
 **Verifier.** I ran the repro verbatim and it reproduces exactly, including on the default (no --out) deterministic path, which is the realistic dogfood case.
 
-Run 1 (`/home/cam/repos/partspec/.venv/bin/partspec check $S/spec.py:spacer --quiet`): exit 0, report at `$S/outputs/spec-spacer/report.json` with `verdict=pass`, `counts={'total':3,'pass':3,...}`.
+Run 1 (`$REPO/.venv/bin/partspec check $S/spec.py:spacer --quiet`): exit 0, report at `$S/outputs/spec-spacer/report.json` with `verdict=pass`, `counts={'total':3,'pass':3,...}`.
 Run 2 after `sed -i 's/max=/maks=/'`: stderr `partspec: the contract raised TypeError: Part.envelope() got an unexpected keyword argument 'maks'`, exit 4, and report.json is unchanged with `verdict=pass` — mtime identical before and after (`2026-08-05 22:55:03.340659701`) in the --out variant. Import-time variant (module-level `Part("", openscad("spacer.scad"))`): `partspec: contract raised on import: ContractError: a part needs an id`, exit 64, report.json still `verdict = pass`, mtime unchanged.
 
-The mechanism is as claimed: `/home/cam/repos/partspec/src/partspec/cli.py:93` calls `_resolve_or_report` before `write_placeholder` (cli.py:99), so every contract-level raise returns an exit code without ever touching the report path. Exit 4 is `exit_code(Verdict.ERROR)` — a terminal outcome with verdict `error` — and docs/SPEC-report.md §5.1 is unambiguous: "A report MUST be written on every terminal outcome, including `error`. A run that crashes and leaves the previous report in place is the worst failure in the system: the file is stale but reads as current, and both a human and an agent will trust it." §5.2 requires the placeholder before the engine runs, and src/partspec/report.py:265's own docstring restates the rationale. This is a divergence from a normative MUST, not taste.
+The mechanism is as claimed: `src/partspec/cli.py:93` calls `_resolve_or_report` before `write_placeholder` (cli.py:99), so every contract-level raise returns an exit code without ever touching the report path. Exit 4 is `exit_code(Verdict.ERROR)` — a terminal outcome with verdict `error` — and docs/SPEC-report.md §5.1 is unambiguous: "A report MUST be written on every terminal outcome, including `error`. A run that crashes and leaves the previous report in place is the worst failure in the system: the file is stale but reads as current, and both a human and an agent will trust it." §5.2 requires the placeholder before the engine runs, and src/partspec/report.py:265's own docstring restates the rationale. This is a divergence from a normative MUST, not taste.
 
 I checked the escape hatches and none apply. docs/POST-V0.md's deferred items do not include this (§8 is in-process batch model-cache staleness, a different thing). docs/DECISIONS.md records nothing permitting it. `tests/test_cli.py:146` (`test_a_contract_that_raises_does_not_exit_as_a_failing_part`) asserts only the exit code, never that a report was written, which is why the suite is green.
 
@@ -556,7 +558,7 @@ Severity: blocks-release stands. The tool's thesis is that silence must never re
 **Repro.**
 ```sh
 S=/tmp/ps-f2; rm -rf $S; mkdir -p $S
-cp /home/cam/repos/partspec/examples/spacer/spacer.scad $S/
+cp $REPO/examples/spacer/spacer.scad $S/
 cat > $S/spec.py <<'EOF'
 import json
 from partspec import Part, openscad
@@ -572,7 +574,7 @@ def spacer() -> Part:
     return p
 EOF
 export PARTSPEC_OPENSCAD=/usr/bin/openscad
-cd /home/cam/repos/partspec
+cd "$REPO"
 .venv/bin/partspec check $S/spec.py:spacer --out $S/out; echo "exit=$?"
 grep -n -A3 '"value": NaN' $S/out/report.json
 node -e "try{JSON.parse(require('fs').readFileSync('$S/out/report.json','utf8'))}catch(e){console.log('node JSON.parse:',e.message)}"
@@ -636,7 +638,7 @@ def widget() -> Part:
     p.envelope(max=(40.0, 30.0, 6.0)); p.genus(1); p.watertight(); p.solid_count(1)
     return p
 EOF
-cd /home/cam/repos/partspec
+cd "$REPO"
 .venv/bin/partspec check /tmp/ps-stale/spec.py:widget 2>&1 | tail -3
 chmod 444 /tmp/ps-stale/outputs/spec-widget/w.stl
 printf 'cube([400,300,60]);\n' > /tmp/ps-stale/w.scad
@@ -702,7 +704,7 @@ Where the finding overreaches is trigger realism, which is why I downgrade sever
 # A: the cadquery extra alone
 set -e
 rm -rf /tmp/ps-dist /tmp/ps-cq /tmp/ps-cqprobe; mkdir -p /tmp/ps-cqprobe
-cd /home/cam/repos/partspec && uv build --out-dir /tmp/ps-dist >/dev/null
+cd "$REPO" && uv build --out-dir /tmp/ps-dist >/dev/null
 uv venv --quiet /tmp/ps-cq
 cd /tmp/ps-cqprobe && uv pip install -q --no-config --python /tmp/ps-cq/bin/python "/tmp/ps-dist/partspec-0.1.0-py3-none-any.whl[cadquery]"
 cat > /tmp/ps-cqprobe/model.py <<'EOF'
@@ -722,7 +724,7 @@ EOF
 # B: both OCCT extras together, from the same wheel, outside the repo
 uv venv --quiet /tmp/ps-ocp
 cd /tmp && uv pip install --no-config --python /tmp/ps-ocp/bin/python "/tmp/ps-dist/partspec-0.1.0-py3-none-any.whl[occt,cadquery]"
-/tmp/ps-ocp/bin/python /home/cam/repos/partspec/scripts/check_ocp.py; echo "guard EXIT=$?"
+/tmp/ps-ocp/bin/python $REPO/scripts/check_ocp.py; echo "guard EXIT=$?"
 /tmp/ps-ocp/bin/python -c "import cadquery"
 ```
 
