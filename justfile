@@ -385,6 +385,10 @@ eval *ARGS:
 eval-validate:
     uv run python evals/run.py --validate
 
+# GHSA-rr9w-vmjp-9cg9: pillow <=13.0.0 (via build123d and cadquery-ocp, the occt and
+# cadquery extras) has no patched release; partspec never imports PIL. The ignore
+# lapses once a fix ships.
+
 # Audit every package pinned in uv.lock against OSV (uv's experimental `uv audit`).
 audit:
-    uv audit --frozen --preview-features audit-command
+    uv audit --frozen --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
