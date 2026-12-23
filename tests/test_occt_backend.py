@@ -8,6 +8,7 @@ closed-form geometry.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from support import measured, refused
@@ -736,7 +737,7 @@ def test_min_distance_and_intersection(backend: OcctBackend):
     assert backend.min_distance(a, far).value == pytest.approx(10.0)
 
     half = bd.Box(10, 10, 10).moved(bd.Location((5, 0, 0)))
-    assert backend.intersect_volume(a, half).value == pytest.approx(500.0)
+    assert measured(backend.intersect_volume(a, half)).value == pytest.approx(500.0)
 
 
 def test_provenance_is_empty_on_this_tier(backend: OcctBackend):
@@ -1325,3 +1326,38 @@ def test_step_roundtrip_fails_the_stray_shell_that_the_accessors_cannot_see(
     assert result["edges"] == (15, 30)
     assert result["solids"] == (1, 1)
     assert result["volume_rel"] < 1e-9, "the MATERIAL survives; only the topology moves"
+
+
+# --------------------------------------------------------------------------
+# intersect_volume on reversed and overlapping solids (#490, #491)
+# --------------------------------------------------------------------------
+
+
+def _reversed(solid: Any) -> Any:
+    return bd.Solid(solid.wrapped.Reversed())
+
+
+def test_intersect_volume_refuses_a_reversed_solid(backend: OcctBackend):
+    """A reversed cube intersected with a box buried in it reads 0.0, which
+    `keep_out` took for an empty region (#490)."""
+    cube = bd.Solid.make_box(20, 20, 20)
+    inner = bd.Pos(5, 5, 5) * bd.Solid.make_box(5, 5, 5)
+    assert measured(backend.intersect_volume(cube, inner)).value == pytest.approx(125.0)
+    flipped = _reversed(cube)
+    refused(backend.intersect_volume(flipped, inner))
+    refused(backend.intersect_volume(inner, flipped))
+    refused(backend.intersect_volume(bd.Compound(children=[cube, flipped]), inner))
+
+
+def test_intersect_volume_counts_overlapping_bodies_once(backend: OcctBackend):
+    region = bd.Solid.make_box(20, 20, 20)
+    half = bd.Solid.make_box(10, 20, 20)
+
+    def volume(*bodies: Any) -> Any:
+        return measured(backend.intersect_volume(bd.Compound(children=list(bodies)), region)).value
+
+    assert volume(half, bd.Solid.make_box(10, 20, 20)) == pytest.approx(4000.0)
+    assert volume(half, bd.Pos(3, 0, 0) * bd.Solid.make_box(10, 20, 20)) == pytest.approx(5200.0)
+    # Bodies that only touch, or are apart, still add up.
+    assert volume(half, bd.Pos(10, 0, 0) * bd.Solid.make_box(10, 20, 20)) == pytest.approx(8000.0)
+    assert volume(half, bd.Pos(15, 0, 0) * bd.Solid.make_box(5, 20, 20)) == pytest.approx(6000.0)

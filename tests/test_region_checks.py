@@ -1220,3 +1220,54 @@ def test_the_saturation_ceiling_is_the_searchs_own_limit_not_the_inradius():
     assert real is not None
     assert real["min_depth_mm"] == pytest.approx(1.5, abs=1e-5)
     assert real["depth_limited_by_region"] is False
+
+
+# --------------------------------------------------------------------------
+# Reversed and overlapping solids, through a real run (#490, #491)
+# --------------------------------------------------------------------------
+
+_BODIES = """from build123d import Compound, Solid
+
+def cube():
+    return Solid.make_box(20, 20, 20)
+
+def reversed_cube():
+    return Solid(cube().wrapped.Reversed())
+
+def half():
+    return Solid.make_box(10, 20, 20)
+
+def two_halves():
+    return Compound(children=[Solid.make_box(10, 20, 20), Solid.make_box(10, 20, 20)])
+"""
+
+
+def _body_status(tmp_path: Path, body: str, kind: str, region, shell: float) -> Status:
+    pytest.importorskip("build123d")
+    from partspec import build123d
+
+    model = tmp_path / "bodies.py"
+    model.write_text(_BODIES)
+    part = Part("p", build123d(model, body))
+    getattr(part, kind)(region, shell=shell, id="r")
+    report = run(part, out_dir=tmp_path / "out")
+    return next(c.status for c in report.checks if c.id == "r")
+
+
+def test_keep_out_never_passes_a_reversed_solid(tmp_path: Path):
+    """The region is buried in the cube, near enough to a face that the shell
+    reaches outside it. That is what let the reversed cube pass."""
+    from partspec.region import box
+
+    region = box(min=(15, 5, 5), max=(19, 15, 15))
+    assert _body_status(tmp_path, "cube", "keep_out", region, 3) is Status.FAIL
+    status = _body_status(tmp_path, "reversed_cube", "keep_out", region, 3)
+    assert status not in (Status.PASS, Status.FAIL)
+
+
+def test_keep_in_is_not_satisfied_by_two_copies_of_half_the_region(tmp_path: Path):
+    from partspec.region import box
+
+    region = box(min=(0, 0, 0), max=(20, 20, 20))
+    assert _body_status(tmp_path, "half", "keep_in", region, 1) is Status.FAIL
+    assert _body_status(tmp_path, "two_halves", "keep_in", region, 1) is Status.FAIL

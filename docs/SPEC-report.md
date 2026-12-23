@@ -841,7 +841,7 @@ Note there is **no `approximate` check here, and there cannot be one in v0** —
   `verdict: "error"` with every declared check `skipped` and the differences named — the
   question changed identity, so nothing may be said about the part — and MUST live in the
   artifact, not only on stderr, for the same reason `attribution` does. The pin covers the
-  claim *set* (kind, limits, region, hole, expression, citation per id), not the count:
+  claim *set* (kind, limits, region, hole, draft direction, expression, citation per id), not the count:
   swapping a strict check for a lax one under the same id, or stripping a `source`
   citation, is a named difference. Every pinned part MUST be covered by the invocation —
   a pinned part no target produced is the same failure, on stderr and in the exit code,

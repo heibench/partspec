@@ -7,8 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A claims pin that covers a `draft_angle` check must be re-pinned once.** The
+  pin now includes the pull direction (below), so `--expect` against an older
+  lock reports that check as `changed` and exits `4`. Review the direction, then
+  re-pin with `--pin`.
+
 ### Fixed
 
+- **`keep_out` no longer passes an inside-out solid on the OCCT tier** (#490). A
+  region buried in one read as empty when it was close enough to a face for the
+  shell to reach outside. `intersect_volume` now refuses a solid with negative
+  volume, as the mesh tier does.
+- **`keep_in` counts overlapping bodies once, on both tiers** (#491). Two bodies
+  in the same half of a region added up to the whole of it, so the check passed
+  with half the region empty.
+- **The claims pin includes the `draft_angle` direction** (#492). Turning the pull
+  axis could make a failing check pass with the pin still matching.
+- **`check` finds a factory annotated through an alias, such as `-> ps.Part`**
+  (#493). It was skipped without a message, so a failing part could go unchecked.
 - Mesh distance queries refuse empty operands and gaps at the search bound.
   Intersection queries refuse inside-out operands with negative volume. Both
   return `Unsupported` when manifold3d raises a query error (#474).

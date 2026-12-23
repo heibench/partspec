@@ -438,6 +438,18 @@ class MeshBackend:
             if status != manifold3d.Error.NoError:
                 return Unsupported(f"manifold3d rejected the intersection: {status.name}")
             volume = float(intersection.volume())
+            # Overlapping bodies stay separate and each counts, so two copies
+            # of half a region read as all of it (#491). A negative body is a
+            # sealed cavity.
+            bodies = intersection.decompose()
+            solid = [body for body in bodies if body.volume() > 0]
+            if len(solid) > 1:
+                union = manifold3d.Manifold.batch_boolean(solid, manifold3d.OpType.Add)
+                united = float(union.volume())
+                if united < sum(body.volume() for body in solid) * (1 - 1e-6):
+                    if len(solid) != len(bodies):
+                        return Unsupported("bodies overlap around a sealed cavity")
+                    volume = united
         except getattr(manifold3d, "ManifoldError", ()) as exc:
             return Unsupported(f"manifold3d could not measure the intersection: {exc}")
         if volume < 0:

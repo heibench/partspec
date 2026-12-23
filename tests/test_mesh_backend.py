@@ -1034,3 +1034,38 @@ def test_an_annular_contact_refuses_volume_while_area_still_answers(
     )
     area = measured(backend.area(mesh))
     assert area.value > 0.0
+
+
+@needs_mesh
+def test_intersect_volume_counts_overlapping_bodies_once(backend: MeshBackend):
+    """Two bodies filling the same half of a region read as the whole of it,
+    so `keep_in` passed with half the region empty (#491)."""
+    region = trimesh.creation.box((20, 20, 20))
+
+    def block(x_min: float, x_max: float):
+        mesh = trimesh.creation.box((x_max - x_min, 20, 20))
+        return mesh.apply_translation(((x_min + x_max) / 2, 0, 0))
+
+    def volume(*bodies):
+        return measured(backend.intersect_volume(trimesh.util.concatenate(bodies), region)).value
+
+    assert volume(block(-10, 0), block(-10, 0)) == pytest.approx(4000.0)
+    assert volume(block(-10, 0), block(-7, 3)) == pytest.approx(5200.0)
+    assert volume(block(-10, 0), block(5, 10)) == pytest.approx(6000.0)
+
+
+@needs_mesh
+def test_intersect_volume_keeps_a_sealed_cavity(backend: MeshBackend):
+    region = trimesh.creation.box((60, 60, 60))
+    outer = trimesh.creation.box((20, 20, 20))
+    cavity = trimesh.creation.box((10, 10, 10))
+    cavity.invert()
+    apart = trimesh.creation.box((5, 5, 5)).apply_translation((20, 0, 0))
+    over = trimesh.creation.box((5, 20, 20)).apply_translation((10, 0, 0))
+
+    hollow = trimesh.util.concatenate([outer, cavity])
+    assert measured(backend.intersect_volume(hollow, region)).value == pytest.approx(7000.0)
+    two = trimesh.util.concatenate([outer, cavity, apart])
+    assert measured(backend.intersect_volume(two, region)).value == pytest.approx(7125.0)
+    # Overlapping bodies around a cavity: which one it belongs to is a guess.
+    refused(backend.intersect_volume(trimesh.util.concatenate([outer, cavity, over]), region))
