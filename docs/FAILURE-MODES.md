@@ -1,6 +1,6 @@
 # Observed CAD-as-code failure modes
 
-**Applies to:** v0.9.1 — the release this text describes. The `Status:` line records when
+**Applies to:** v0.10.0 — the release this text describes. The `Status:` line records when
 this document was last revised in substance; it is provenance, not currency (#300).
 
 **Status:** v1 · 2026-08-08 · closes #24
