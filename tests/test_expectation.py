@@ -1018,3 +1018,45 @@ def test_the_confession_reads_the_lock_it_is_about_to_overwrite(tmp_path: Path, 
         "the confession must speak for the file being overwritten, not for a stale snapshot"
     )
     assert sorted(read_lock(lock)) == ["subject"]
+
+
+def test_the_draft_direction_is_part_of_the_claim():
+    """Turning the pull axis can make a failing draft check pass (#492)."""
+    from partspec import Part, build123d
+    from partspec.expectation import claims_of
+
+    def cone(direction: tuple[float, float, float]) -> dict[str, str]:
+        p = Part("c", build123d("m.py", "cone"))
+        p.draft_angle(min=20, direction=direction)
+        return claims_of(p)
+
+    assert compare(cone((1, 0, 0)), cone((0, 0, 1))), "a turned pull axis must not slip the pin"
+    assert compare(cone((0, 0, 1)), cone((0, 0, 2))) == [], "the same axis is the same claim"
+
+
+def test_every_claim_field_is_in_the_slug():
+    """`direction` was added to `CheckSpec` and not to the pin (#492). A field
+    that joins the claim has to join the slug, or be listed here as not one."""
+    import dataclasses
+
+    from partspec.contract import GEOMETRY, CheckSpec
+    from partspec.expectation import _claim_slug
+    from partspec.region import box
+    from partspec.status import Limit
+
+    not_claims = {"id", "phase", "unit"}  # the key, a consequence of kind, a label
+    values = {
+        "kind": "other",
+        "limit": Limit(min=1.0),
+        "expr": "a > 1",
+        "region": box(min=(0, 0, 0), max=(1, 1, 1)),
+        "shell": 1.0,
+        "hole": {"d": 3.0, "count": 1},
+        "source": {"min": {"standard": "s", "subject": "s", "field": "f"}},
+        "direction": (1.0, 0.0, 0.0),
+    }
+    assert {f.name for f in dataclasses.fields(CheckSpec)} == not_claims | set(values)
+    plain = CheckSpec(id="c", kind="k", phase=GEOMETRY)
+    for name, value in values.items():
+        changed = dataclasses.replace(plain, **{name: value})
+        assert _claim_slug(changed) != _claim_slug(plain), name

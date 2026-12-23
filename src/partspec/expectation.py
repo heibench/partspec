@@ -9,7 +9,8 @@ declared claims differ fails before the engine starts, naming exactly what
 moved.
 
 The pin covers the set, not the count: every claim is slugged from its
-declaration — kind, limits, region, hole geometry, expression, and citation —
+declaration — kind, limits, region, hole geometry, draft direction,
+expression, and citation —
 so swapping a strict check for a lax one under the same id is a `changed`
 entry, and stripping a `source` citation (laundering an attributed bound into
 an authorless one) is too. Deliberate updates are one flag (`--pin`);
@@ -64,8 +65,8 @@ def _claim_slug(spec: CheckSpec) -> str:
     """One deterministic line per declaration.
 
     Everything that makes the claim the claim participates — the same fields
-    `diff` treats as claim-changing (limit, region, hole, source) plus kind
-    and expression — so no weakening move is invisible to the pin. JSON with
+    `diff` treats as claim-changing (limit, region, hole, source, direction)
+    plus kind and expression — so no weakening move is invisible to the pin. JSON with
     sorted keys for the dict-shaped fields, because Python repr ordering is
     not a stability promise.
     """
@@ -81,6 +82,8 @@ def _claim_slug(spec: CheckSpec) -> str:
         fields.append(f"shell={spec.shell:g}")
     if spec.hole is not None:
         fields.append(f"hole={json.dumps(spec.hole, sort_keys=True)}")
+    if spec.direction is not None:
+        fields.append(f"direction={json.dumps(spec.direction)}")
     if spec.source is not None:
         fields.append(f"source={json.dumps(spec.source, sort_keys=True)}")
     return " ".join(fields)

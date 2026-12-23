@@ -176,7 +176,8 @@ def factories(module: ModuleType) -> tuple[str, ...]:
 
     The return annotation is the declaration: a helper that happens to build a
     Part but is not annotated stays private to the contract, which is usually
-    what the author meant.
+    what the author meant. The annotation may use any name that means `Part`
+    in the contract, such as `ps.Part`.
     """
     found: list[str] = []
     for name, obj in vars(module).items():
@@ -188,9 +189,23 @@ def factories(module: ModuleType) -> tuple[str, ...]:
             hints = inspect.signature(obj).return_annotation
         except (TypeError, ValueError):
             continue
-        if hints is Part or hints in ("Part", "partspec.Part"):
+        if _means_part(hints, module):
             found.append(name)
     return tuple(found)
+
+
+def _means_part(annotation: object, module: ModuleType) -> bool:
+    """Whether a return annotation is `Part`, as an object or as source text."""
+    if not isinstance(annotation, str):
+        return annotation is Part
+    name = annotation.strip("'\"")
+    if name in ("Part", "partspec.Part"):
+        return True
+    head, *rest = name.split(".")
+    target = vars(module).get(head)
+    for attribute in rest:
+        target = getattr(target, attribute, None)
+    return target is Part
 
 
 def resolve(spec: str) -> tuple[Part, Target]:

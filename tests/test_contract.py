@@ -867,3 +867,46 @@ def test_resolving_a_single_factory_records_the_symbol_without_moving_the_slug(t
     _, named = resolve(f"{tmp_path / 'spec.py'}:spacer")
     assert (named.factory, named.inferred) == ("spacer", False)
     assert named.slug == "spec-spacer", "a NAMED factory still gets its own directory"
+
+
+@pytest.mark.parametrize(
+    ("imports", "annotation"),
+    [
+        ("import partspec as ps", "ps.Part"),
+        ("from partspec import Part as P", "P"),
+        ("import partspec as ps", "'ps.Part'"),
+        ("import partspec.contract", "partspec.contract.Part"),
+    ],
+)
+def test_a_factory_annotated_through_an_alias_is_found(
+    tmp_path: Path, imports: str, annotation: str
+):
+    """It was skipped in silence, so a failing part beside a passing one was
+    never checked and never mentioned (#493)."""
+    module = tmp_path / "two.py"
+    module.write_text(
+        f"{imports}\n"
+        "from partspec import Part, openscad\n"
+        "def good() -> Part: return Part('good', openscad('x.scad'))\n"
+        f"def bad() -> {annotation}: return Part('bad', openscad('x.scad'))\n"
+    )
+    with pytest.raises(TargetError) as exc:
+        resolve(str(module))
+    assert "two.py:good" in str(exc.value)
+    assert "two.py:bad" in str(exc.value)
+
+
+def test_an_annotation_that_is_not_a_part_is_not_a_factory(tmp_path: Path):
+    module = tmp_path / "one.py"
+    module.write_text(
+        "from __future__ import annotations\n"
+        "import partspec as ps\n"
+        "from partspec import Part, openscad\n"
+        "def real() -> Part: return Part('r', openscad('x.scad'))\n"
+        "def limit() -> ps.Limit: ...\n"
+        "def missing() -> ps.nothing.Part: ...\n"
+        "def unknown() -> nowhere.Part: ...\n"
+        "def many() -> list[Part]: ...\n"
+    )
+    part, _ = resolve(str(module))
+    assert part.id == "r"

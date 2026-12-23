@@ -53,7 +53,7 @@ def lock() -> Part:
    effect. Borrowed from cad-khana, where it is load-bearing: the same module is imported by
    `check`, `measure` and `render`, and each applies its own single effect.
 2. **A part factory is a module-level function annotated `-> Part`.** The annotation is the
-   discovery mechanism (§2).
+   discovery mechanism (§2). An alias counts: `-> ps.Part` after `import partspec as ps`.
 3. Contract modules MUST be importable without the CAD engines installed. Importing
    `partspec` MUST NOT import build123d, CadQuery, trimesh or OCP — those load lazily in
    the backend, so the parameter phase stays fast.

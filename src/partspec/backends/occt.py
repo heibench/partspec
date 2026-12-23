@@ -844,16 +844,35 @@ class OcctBackend:
     def min_distance(self, a: Any, b: Any) -> Measurement:
         return Measurement(float(a.distance_to(b)), "mm", exact=True)
 
-    def intersect_volume(self, a: Any, b: Any) -> Measurement:
-        """Volume of the boolean common.
+    def intersect_volume(self, a: Any, b: Any) -> Measurement | Unsupported:
+        """Volume of the boolean common, counting overlapping bodies once.
 
         The empty case is explicit because build123d's `&` returns `None` for
         disjoint shapes rather than an empty compound — found by this
         primitive's first caller (keep_out, whose conforming case is exactly
         "these two shapes are disjoint"); `(a & b).volume` crashed on it.
+
+        A reversed solid is refused: it encloses everything outside itself, so
+        a box buried in one reads 0.0 and `keep_out` passed (#490).
+
+        Bodies that overlap are fused before they are summed. Two copies of one
+        half of a region otherwise read as all of it, and `keep_in` passed
+        (#491).
         """
+        if any(solid.volume < 0 for solid in (*a.solids(), *b.solids())):
+            return Unsupported("intersection requires solids with non-negative volume")
         common = a & b
-        return Measurement(0.0 if common is None else float(common.volume), "mm3", exact=True)
+        solids = [] if common is None else common.solids()
+        volumes = [float(solid.volume) for solid in solids]
+        total = sum(volumes)
+        if len(solids) > 1:
+            union = _material_volume(solids[0].fuse(*solids[1:]))
+            # A union is no smaller than its largest body and no larger than
+            # their sum. Anything else is a failed boolean, not a volume.
+            if not max(volumes) * (1 - 1e-6) <= union <= total * (1 + 1e-6):
+                return Unsupported("OCCT could not unite the overlapping bodies")
+            total = union
+        return Measurement(total, "mm3", exact=True)
 
     def region_solid(self, region: Any) -> Any:
         """Materialize a declared region as a native solid.
