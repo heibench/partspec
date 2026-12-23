@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   volume, as the mesh tier does.
 - **`keep_in` counts overlapping bodies once, on both tiers** (#491). Two bodies
   in the same half of a region added up to the whole of it, so the check passed
-  with half the region empty.
+  with half the region empty. With manifold3d 3.5, several bodies around or inside
+  a sealed cavity are now refused; 4.0 measures them.
 - **The claims pin includes the `draft_angle` direction** (#492). Turning the pull
   axis could make a failing check pass with the pin still matching.
 - **`check` finds a factory annotated through an alias, such as `-> ps.Part`**

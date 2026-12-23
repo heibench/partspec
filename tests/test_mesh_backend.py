@@ -1067,5 +1067,11 @@ def test_intersect_volume_keeps_a_sealed_cavity(backend: MeshBackend):
     assert measured(backend.intersect_volume(hollow, region)).value == pytest.approx(7000.0)
     two = trimesh.util.concatenate([outer, cavity, apart])
     assert measured(backend.intersect_volume(two, region)).value == pytest.approx(7125.0)
-    # Overlapping bodies around a cavity: which one it belongs to is a guess.
-    refused(backend.intersect_volume(trimesh.util.concatenate([outer, cavity, over]), region))
+
+    # manifold3d 4.0 measures these. 3.5 cannot say which body the cavity belongs
+    # to, and has to refuse rather than count the shared volume twice.
+    loose = trimesh.creation.box((2, 2, 2))
+    for extra, true_volume in ((over, 8000.0), (loose, 7008.0)):
+        mesh = trimesh.util.concatenate([outer, cavity, extra])
+        outcome = backend.intersect_volume(mesh, region)
+        assert isinstance(outcome, Unsupported) or outcome.value == pytest.approx(true_volume)
